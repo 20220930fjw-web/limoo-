@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>项目详情 — HUGO | 冯江威品牌设计作品集</title>
     <meta name="description" content="冯江威 (HUGO) 设计项目详情，查看品牌设计项目的完整介绍、设计过程和作品展示。">
+    <script src="https://cdn.jsdelivr.net/npm/colorthief@2.4.0/dist/color-thief.umd.js"></script>
     <style>
+        /* ========== CSS变量 ========== */
+        :root {
+            --theme-primary: #0066FF;
+            --theme-secondary: #4ecdc4;
+            --theme-primary-rgb: 0, 102, 255;
+            --theme-secondary-rgb: 78, 205, 196;
+        }
+
         /* ========== 基础设置 ========== */
         * {
             margin: 0;
@@ -68,7 +77,7 @@
 
         .nav-links a:hover,
         .nav-links a.active {
-            color: #0066FF;
+            color: var(--theme-primary);
         }
 
         /* ========== 顶部标题区 ========== */
@@ -174,7 +183,7 @@
         }
 
         .highlight-icon {
-            color: #0066FF;
+            color: var(--theme-primary);
             font-weight: 700;
         }
 
@@ -252,7 +261,7 @@
             left: 16px;
             width: 36px;
             height: 36px;
-            background: rgba(0, 102, 255, 0.9);
+            background: rgba(var(--theme-primary-rgb), 0.9);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -356,7 +365,7 @@
             font-weight: 600;
             letter-spacing: 1px;
             text-transform: uppercase;
-            color: #0066FF;
+            color: var(--theme-primary);
             margin-bottom: 6px;
         }
 
@@ -422,7 +431,7 @@
             font-weight: 600;
             letter-spacing: 1px;
             text-transform: uppercase;
-            color: #0066FF;
+            color: var(--theme-primary);
             margin-bottom: 4px;
         }
 
@@ -454,12 +463,12 @@
         }
 
         .footer a:hover {
-            color: #0066FF;
+            color: var(--theme-primary);
         }
 
         /* ========== 优漫蓝强调色 ========== */
         .um-blue {
-            color: #0066FF;
+            color: var(--theme-primary);
         }
 
         /* ========== 响应式 ========== */
@@ -925,6 +934,37 @@
             return pnHTML ? `<div class="prev-next-nav">${pnHTML}</div>` : '';
         }
 
+        // ========== 动态主题色 ==========
+        async function applyDynamicTheme(imageUrl) {
+            try {
+                const img = new Image();
+                img.crossOrigin = 'Anonymous';
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                    img.src = imageUrl;
+                });
+                
+                const colorThief = new ColorThief();
+                const dominantColor = colorThief.getColor(img);
+                const palette = colorThief.getPalette(img, 5);
+                
+                const primaryHex = '#' + dominantColor.map(c => c.toString(16).padStart(2, '0')).join('');
+                const secondaryHex = palette.length > 1 ? '#' + palette[1].map(c => c.toString(16).padStart(2, '0')).join('') : '#4ecdc4';
+                const primaryRgb = dominantColor.join(', ');
+                const secondaryRgb = palette.length > 1 ? palette[1].join(', ') : '78, 205, 196';
+                
+                document.documentElement.style.setProperty('--theme-primary', primaryHex);
+                document.documentElement.style.setProperty('--theme-secondary', secondaryHex);
+                document.documentElement.style.setProperty('--theme-primary-rgb', primaryRgb);
+                document.documentElement.style.setProperty('--theme-secondary-rgb', secondaryRgb);
+                
+                console.log('Dynamic theme applied:', primaryHex, secondaryHex);
+            } catch (e) {
+                console.log('Theme extraction failed, using default:', e.message);
+            }
+        }
+
         // ========== Render Project Detail ==========
         function renderProject() {
             const id = getUrlParam('id') || 'youman-brand';
@@ -951,6 +991,11 @@
             contentHTML += renderPrevNext(id);
 
             document.getElementById('dynamicContent').innerHTML = contentHTML;
+
+            // 应用动态主题色
+            if (project && project.images && project.images.length > 0) {
+                applyDynamicTheme(project.images[0]);
+            }
         }
 
         // ========== Lightbox ==========
